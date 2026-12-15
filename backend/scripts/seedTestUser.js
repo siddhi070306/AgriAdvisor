@@ -3,7 +3,7 @@
  * 
  * Login credentials:
  *   Email:    farmer@agri.com
- *   Password: 123456
+ *   Password: Farmer@1234
  *
  * Run:  node scripts/seedTestUser.js
  */
@@ -37,7 +37,9 @@ const userSchema = new mongoose.Schema({
         plantingSeason: String
     },
     role: { type: String, enum: ['user', 'admin'], default: 'user' },
-    isOnboarded: { type: Boolean, default: false }
+    isOnboarded: { type: Boolean, default: false },
+    isEmailVerified: { type: Boolean, default: true },
+    twoFactorEnabled: { type: Boolean, default: false }
 }, { timestamps: true });
 
 const User = mongoose.model('User', userSchema);
@@ -48,19 +50,20 @@ async function seed() {
         console.log('✅ Connected to MongoDB');
 
         const TEST_EMAIL = 'farmer@agri.com';
-        const TEST_PASSWORD = '123456';
+        const TEST_PASSWORD = 'Farmer@1234';
         const TEST_NAME = 'शेतकरी मित्र';
 
         // Check if test user already exists
         let user = await User.findOne({ email: TEST_EMAIL });
 
-        const salt = await bcrypt.genSalt(10);
+        const salt = await bcrypt.genSalt(12);
         const hashedPassword = await bcrypt.hash(TEST_PASSWORD, salt);
 
         if (user) {
             // Update existing test user's password (in case it was corrupted)
             user.password = hashedPassword;
             user.name = TEST_NAME;
+            user.isEmailVerified = true;
             await user.save();
             console.log('✅ Test user password reset successfully!');
         } else {
@@ -70,7 +73,9 @@ async function seed() {
                 password: hashedPassword,
                 name: TEST_NAME,
                 role: 'user',
-                isOnboarded: false
+                isOnboarded: false,
+                isEmailVerified: true,
+                twoFactorEnabled: false
             });
             await user.save();
             console.log('✅ Test user created successfully!');
@@ -79,7 +84,7 @@ async function seed() {
         console.log('');
         console.log('🔑 Universal Login Credentials:');
         console.log('   Email:    farmer@agri.com');
-        console.log('   Password: 123456');
+        console.log('   Password: Farmer@1234');
         console.log('');
 
         await mongoose.disconnect();
