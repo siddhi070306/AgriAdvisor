@@ -1,19 +1,20 @@
 const express = require('express');
 const router = express.Router();
 const Crop = require('../models/Crop');
+const { authenticateToken, isAdmin } = require('../middleware/auth');
 
 // Get all crops
 router.get('/', async (req, res) => {
     try {
         const crops = await Crop.find();
         res.json(crops);
-    } catch (err) {
-        res.status(500).json({ message: err.message });
+    } catch (_err) {
+        res.status(500).json({ message: 'Failed to fetch crops' });
     }
 });
 
-// Seed some initial data if empty
-router.post('/seed', async (req, res) => {
+// Seed some initial data (admin only)
+router.post('/seed', authenticateToken, isAdmin, async (req, res) => {
     const seedData = [
         {
             nameMar: 'गहू',
