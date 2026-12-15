@@ -283,8 +283,8 @@ router.get('/benefits', async (req, res) => {
                 benefits: optimizationData.estimatedBenefits,
                 recommendationsCount: optimizationData.priority.length,
                 highPriorityCount: optimizationData.priority.filter(rec => rec.priority === 'high').length,
-                implementationCost: this.calculateImplementationCost(optimizationData.priority),
-                roi: this.calculateROI(optimizationData.estimatedBenefits),
+                implementationCost: calculateImplementationCost(optimizationData.priority),
+                roi: calculateROI(optimizationData.estimatedBenefits),
                 timestamp: new Date().toISOString()
             },
             message: 'Benefits analysis retrieved successfully'
