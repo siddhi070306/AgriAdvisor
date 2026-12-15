@@ -1,14 +1,20 @@
 const express = require('express');
 const router = express.Router();
-const { SarvamAIClient } = require("sarvamai");
+const { SarvamAIClient } = require('sarvamai');
+const { authenticateToken } = require('../middleware/auth');
+const { ttsLimiter } = require('../middleware/security');
 
-router.post('/', async (req, res) => {
-    const { text, lang } = req.body;
-    console.log(`TTS Request: lang=${lang}, text="${text?.substring(0, 50)}..."`);
+router.post('/', authenticateToken, ttsLimiter, async (req, res) => {
+    const text = typeof req.body.text === 'string' ? req.body.text.trim() : '';
+    const lang = req.body.lang === 'mr' ? 'mr' : 'en';
     const apiKey = process.env.SARVAM_API_KEY;
 
     if (!text) {
         return res.status(400).json({ error: 'Text is required' });
+    }
+
+    if (text.length > 1500) {
+        return res.status(400).json({ error: 'Text must not exceed 1500 characters' });
     }
 
     if (!apiKey) {
@@ -24,16 +30,15 @@ router.post('/', async (req, res) => {
         const langCode = lang === 'mr' ? 'mr-IN' : 'en-IN';
 
         const response = await client.textToSpeech.convert({
-            text: text,
+            text,
             target_language_code: langCode,
-            speaker: "shubh",
+            speaker: 'shubh',
             pace: 1.1,
             speech_sample_rate: 22050,
             enable_preprocessing: true,
-            model: "bulbul:v3"
+            model: 'bulbul:v3'
         });
 
-        // Sarvam AI returns base64 in an array called 'audios'
         if (response && response.audios && response.audios.length > 0) {
             const audioBuffer = Buffer.from(response.audios[0], 'base64');
             res.set({
@@ -42,13 +47,12 @@ router.post('/', async (req, res) => {
                 'Cache-Control': 'no-cache'
             });
             return res.send(audioBuffer);
-        } else {
-            console.error('No audio content in Sarvam response:', response);
-            return res.status(500).json({ error: 'No audio content received from Sarvam AI' });
         }
+
+        return res.status(500).json({ error: 'No audio content received from TTS provider' });
     } catch (error) {
         console.error('Sarvam TTS Route Error:', error);
-        res.status(500).json({ error: 'Failed to process Text-to-Speech' });
+        return res.status(500).json({ error: 'Failed to process Text-to-Speech' });
     }
 });
 
