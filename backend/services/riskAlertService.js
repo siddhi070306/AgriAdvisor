@@ -52,15 +52,14 @@ class RiskAlertService {
     /**
      * Handle user authentication
      */
-    async handleAuthentication(socket, data) {
+    async handleAuthentication(socket, _data) {
         try {
-            const { token, userId } = data;
-            
-            // Validate token (simplified - in production, use proper JWT validation)
-            if (!token || !userId) {
-                socket.emit('auth-error', { message: 'Invalid authentication data' });
+            if (!socket.user || !socket.user._id) {
+                socket.emit('auth-error', { message: 'Unauthorized socket connection' });
                 return;
             }
+
+            const userId = String(socket.user._id);
 
             // Store user connection
             this.connectedUsers.set(userId, {
