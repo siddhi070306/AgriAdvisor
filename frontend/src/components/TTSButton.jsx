@@ -2,11 +2,13 @@ import React, { useState, useRef } from 'react';
 import { Volume2, Loader2 } from 'lucide-react';
 import { motion as Motion } from 'framer-motion';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 
 const TTSButton = ({ textToRead, isDarkMode, className = "" }) => {
     const [isPlaying, setIsPlaying] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const { isEnglish } = useLanguage();
+    const { authFetch } = useAuth();
     const audioRef = useRef(null);
 
     const handlePlay = async () => {
@@ -24,8 +26,7 @@ const TTSButton = ({ textToRead, isDarkMode, className = "" }) => {
         setIsLoading(true);
         try {
             // Calling our own backend API which now uses Sarvam AI
-            const apiUrl = import.meta.env.VITE_API_URL || '';
-            const response = await fetch(`${apiUrl}/api/tts`, {
+            const response = await authFetch('/api/tts', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
