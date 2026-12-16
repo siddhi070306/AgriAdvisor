@@ -202,7 +202,7 @@ const LoadingScreen = ({ isEnglish, isDarkMode, onFinished }) => {
 
 function App() {
   const { isEnglish, language, setLanguage } = useLanguage();
-  const { user, isAuthenticated, loading: authLoading } = useAuth();
+  const { user, token, isAuthenticated, loading: authLoading, logout } = useAuth();
 
   const [onboarding, setOnboarding] = useState('landing');
   const [activeTab, setActiveTab] = useState('home');
@@ -218,10 +218,12 @@ function App() {
   const notificationSound = useRef(new Audio('https://assets.mixkit.co/active_storage/sfx/2354/2354-preview.mp3'));
 
   React.useEffect(() => {
-    if (isAuthenticated && user?.id) {
+    if (isAuthenticated && user?.id && token) {
       const backendUrl = import.meta.env.VITE_API_URL || '';
-      // Use standard connection without trailing slash for better reliability
-      const sock = io(backendUrl || undefined);
+      const sock = io(backendUrl || undefined, {
+        auth: { token },
+        withCredentials: true
+      });
 
       // Explicitly join the room to stay in sync with activity
       sock.emit('joinRoom', 'farmers-community');
@@ -260,13 +262,18 @@ function App() {
         sock.disconnect();
       };
     }
-  }, [isAuthenticated, user?.id]);
+  }, [isAuthenticated, user?.id, token]);
 
   React.useEffect(() => {
     if (!authLoading) {
       if (isAuthenticated) {
         if (user?.farmInfo) {
-          setFarmDetails(user.farmInfo);
+          setFarmDetails({
+            ...user.farmInfo,
+            acres: user.farmInfo.farmSize ?? user.farmInfo.acres ?? '',
+            soil: user.farmInfo.soilType ?? user.farmInfo.soil ?? '',
+            season: user.farmInfo.plantingSeason ?? user.farmInfo.season ?? ''
+          });
         }
         if (user?.isOnboarded) {
           setOnboarding('finished');
@@ -295,6 +302,11 @@ function App() {
         background: isDarkMode ? '#0f172a' : '#f8fafc',
       }}
     >
+      {authLoading ? (
+        <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Loader2 size={36} className="animate-spin" color="#2E7D32" />
+        </div>
+      ) : (
         <AnimatePresence mode="wait">
           {onboarding === 'landing' && (
             <LandingScreen key="landing" onNext={() => setOnboarding('farm_info')} isDesktop={isDesktop} />
@@ -333,10 +345,9 @@ function App() {
                   isDarkMode={isDarkMode}
                   toggleTheme={toggleTheme}
                   isEnglish={isEnglish}
-                  onLogout={() => {
-                    localStorage.removeItem('token');
+                  onLogout={async () => {
+                    await logout();
                     setOnboarding('landing');
-                    window.location.reload();
                   }}
                 />
               )}
@@ -352,27 +363,20 @@ function App() {
                   paddingTop: screen === 'scanner' ? '0' : (isDesktop ? '100px' : '84px')
                 }}
               >
-                <MainHeader
-                  screen={screen}
-                  setScreen={setScreen}
-                  setTab={setActiveTab}
-                  isEnglish={isEnglish}
-                  setIsMenuOpen={setIsMenuOpen}
-                  isDesktop={isDesktop}
-                  isDarkMode={isDarkMode}
-                  previousCropScreen={previousCropScreen}
-                />
                 {screen !== 'scanner' && (
                   <MainHeader
                     screen={screen}
                     setScreen={setScreen}
                     setTab={setActiveTab}
                     isEnglish={isEnglish}
-                    setIsEnglish={setIsEnglish}
                     setIsMenuOpen={setIsMenuOpen}
                     isDesktop={isDesktop}
                     isDarkMode={isDarkMode}
                     previousCropScreen={previousCropScreen}
+                    onLogout={async () => {
+                      await logout();
+                      setOnboarding('landing');
+                    }}
                   />
                 )}
 
@@ -440,10 +444,9 @@ function App() {
                       toggleTheme={toggleTheme}
                       isEnglish={isEnglish}
                       isDesktop={isDesktop}
-                      onLogout={() => {
-                        localStorage.removeItem('token');
+                      onLogout={async () => {
+                        await logout();
                         setOnboarding('landing');
-                        window.location.reload();
                       }}
                     />
                   )}
@@ -460,6 +463,7 @@ function App() {
             </div>
           )}
         </AnimatePresence>
+      )}
 
       <VoiceModal isOpen={isVoiceOpen} onClose={() => setIsVoiceOpen(false)} />
     </div>
