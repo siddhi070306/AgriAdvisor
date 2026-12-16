@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import TTSButton from '../components/TTSButton';
 
 const FeedbackScreen = ({ isDarkMode, isEnglish }) => {
-    const { user } = useAuth();
+    const { authFetch } = useAuth();
     const [cropName, setCropName] = useState('');
     const [outcome, setOutcome] = useState('Profit');
     const [amount, setAmount] = useState('');
@@ -21,12 +21,10 @@ const FeedbackScreen = ({ isDarkMode, isEnglish }) => {
 
         setIsSubmitting(true);
         try {
-            const API_URL = import.meta.env.VITE_API_URL || '';
-            const response = await fetch(`${API_URL}/api/feedback`, {
+            const response = await authFetch('/api/feedback', {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({
                     cropName,
