@@ -1,12 +1,17 @@
 import { Menu, ArrowLeft, Sprout, LogOut } from 'lucide-react';
 import LanguageToggle from './LanguageToggle';
 import TTSButton from './TTSButton';
+import { useAuth } from '../context/AuthContext';
 
-const MainHeader = ({ screen, setScreen, setTab, isEnglish, setIsMenuOpen, isDesktop, isDarkMode, previousCropScreen }) => {
-    
-    const handleLogout = () => {
-        localStorage.removeItem('token');
-        window.location.reload();
+const MainHeader = ({ screen, setScreen, setTab, isEnglish, setIsMenuOpen, isDesktop, isDarkMode, previousCropScreen, onLogout }) => {
+    const { logout } = useAuth();
+
+    const handleLogout = async () => {
+        if (onLogout) {
+            await onLogout();
+        } else {
+            await logout();
+        }
     };
 
     return (
