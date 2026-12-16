@@ -4,6 +4,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 import tailwindcss from '@tailwindcss/vite'
 
 // https://vite.dev/config/
+const apiTarget = process.env.VITE_PROXY_TARGET || 'http://localhost:5000';
+
 export default defineConfig({
   server: {
     host: true,        // Bind to 0.0.0.0 — enables LAN access from any device
@@ -11,13 +13,13 @@ export default defineConfig({
     proxy: {
       // Proxy all /api calls → backend (no CORS, works from any IP)
       '/api': {
-        target: 'http://localhost:5000',
+        target: apiTarget,
         changeOrigin: true,
         secure: false,
       },
       // Proxy Socket.IO connections → backend
       '/socket.io': {
-        target: 'http://localhost:5000',
+        target: apiTarget,
         changeOrigin: true,
         secure: false,
         ws: true,      // WebSocket support
