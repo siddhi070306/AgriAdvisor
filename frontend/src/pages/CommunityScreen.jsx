@@ -13,7 +13,7 @@ import { useAuth } from '../context/AuthContext';
 
 const CommunityScreen = ({ isDarkMode }) => {
     const { isEnglish } = useLanguage();
-    const { user: currentUser } = useAuth();
+    const { user: currentUser, token, authFetch } = useAuth();
 
     const [showCreate, setShowCreate] = React.useState(false);
     const [messages, setMessages] = React.useState([]);
@@ -46,7 +46,10 @@ const CommunityScreen = ({ isDarkMode }) => {
 
         fetchMessages();
 
-        const sock = io(backendUrl || '/'); // Use absolute URL in production, relative in dev (proxy)
+        const sock = io(backendUrl || '/', {
+            auth: { token },
+            withCredentials: true
+        }); // Use absolute URL in production, relative in dev (proxy)
         sock.emit('joinRoom', 'farmers-community');
 
         const currentUserId = currentUser?.id;
@@ -81,13 +84,12 @@ const CommunityScreen = ({ isDarkMode }) => {
         });
 
         return () => sock.disconnect();
-    }, [currentUser?.id]);
+    }, [currentUser?.id, token]);
 
     // ── Post handler ────────────────────────────────────────────────────────
     const handlePost = async () => {
         if (!newPost.trim() || isPosting) return;
 
-        const backendUrl = import.meta.env.VITE_API_URL || '';
         const clientId = Date.now().toString() + Math.random().toString(36).substr(2, 9);
         const postData = {
             content: newPost.trim(),
@@ -108,7 +110,7 @@ const CommunityScreen = ({ isDarkMode }) => {
         }, ...prev]);
 
         try {
-            const res = await fetch(`${backendUrl}/api/community/post`, {
+            const res = await authFetch('/api/community/post', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(postData),
